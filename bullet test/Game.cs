@@ -14,7 +14,18 @@ namespace MohawkGame2D
         // Place your variables here:
         Bullet[] bullets = new Bullet[100];
         int bulletIndex = 0;
+        float speedLimit = 500;
         Vector2 centerScreen = Window.Size / 2.0f;
+
+        Vector2 plrPosition = new Vector2(400 - 20, 100);
+        Vector2 plrSize = new Vector2(40, 60);
+        Vector2 plrVelocity = new Vector2(0, 0);
+
+        Vector2 gravity = new Vector2(0, 500);
+
+        float friction = 0.25f;
+
+        bool gameRunning = false;
 
         /// <summary>
         ///     Setup runs once before the game loop begins.
@@ -37,9 +48,15 @@ namespace MohawkGame2D
             {
                 ProcessPlayerGravity();
                 ProcessPlayerCollisions();
-            }
+                ProcessPlayerMovement();
 
-            if (Input.IsMouseButtonPressed(MouseInput.Left)) SpawnBullet(); //test
+                if (Input.IsMouseButtonPressed(MouseInput.Left))
+                {
+                    SpawnBullet(); //test
+                }
+
+                DrawPlayer();
+            }
 
             // call update on all bullets
             for (int i = 0; i < bullets.Length; i++)
@@ -52,61 +69,80 @@ namespace MohawkGame2D
             
 
         }
-        void ProcessPlayerGravity()
-        {
-            plrVelocity += gravity * Time.DeltaTime; // velocity changes because of gravity, position changes because of velocity
-            plrPosition += plrVelocity * Time.DeltaTime;
-        }
         void ProcessInputs()
         {
-            if (Input.IsKeyboardKeyPressed(KeyboardInput.Space))
+            if (Input.IsKeyboardKeyPressed(KeyboardInput.Escape))
             {
                 // when reset button is pressed, move rectangle back to initial position
-                plrPosition = new Vector2(centerScreen);
+                plrPosition = centerScreen;
                 plrVelocity = new Vector2(0, 0);
                 gameRunning = false;
             }
             if (Input.IsKeyboardKeyPressed(KeyboardInput.Enter))
             {
                 gameRunning = true;
-                plrVelocity = 500.0f * Random.Vector2();
             }
-
-            if (Input.IsKeyboardKeyPressed(KeyboardInput.W))
         }
-        void ProcessCollisions()
+        void ProcessPlayerGravity()
+        {
+            plrVelocity += gravity * Time.DeltaTime; // velocity changes because of gravity, position changes because of velocity
+            plrPosition += plrVelocity * Time.DeltaTime;
+        }
+        void DrawPlayer()
+        {
+            Draw.LineSize = 2;
+            Draw.LineColor = Color.Black;
+            Draw.FillColor = Color.White;
+            Draw.Rectangle(plrPosition, plrSize);
+        }
+        void ProcessPlayerMovement()
+        {
+            if (Input.IsKeyboardKeyPressed(KeyboardInput.A)) plrVelocity.X -= 500.0f;
+            if (Input.IsKeyboardKeyPressed(KeyboardInput.D)) plrVelocity.X += 500.0f;
+            if (Input.IsKeyboardKeyPressed(KeyboardInput.Space)) plrVelocity.Y -= 500.0f;
+
+            // player speed limit
+            if (plrVelocity.X > speedLimit)
+            {
+                plrVelocity.X = speedLimit;
+            }
+            if (plrVelocity.X < -speedLimit)
+            {
+                plrVelocity.X = -speedLimit;
+            }
+        }
+        void ProcessPlayerCollisions()
         {
             float topEdge = plrPosition.Y;
             float bottomEdge = plrPosition.Y + plrSize.Y;
-            float leftEdge = rectPosition.X;
-            float rightEdge = rectPosition.X + rectSize.X;
-
-            // got speedran, finish later and look over the course recording. bottomEdge is correct
+            float leftEdge = plrPosition.X;
+            float rightEdge = plrPosition.X + plrSize.X;
 
             if (topEdge < 0)
             {
-                rectVelocity.Y *= -1 * friction;
-                rectPosition.Y = 0;
+                plrVelocity.Y *= -1 * friction;
+                plrPosition.Y = 0;
             }
 
             if (bottomEdge > Window.Height)
             {
-                rectVelocity.Y *= -1 * friction;
-                rectPosition.Y = Window.Height - rectSize.Y;
+                plrVelocity.Y *= 0;
+                plrPosition.Y = Window.Height - plrSize.Y;
             }
 
             if (leftEdge < 0)
             {
-                rectVelocity.X *= -1 * friction;
-                rectPosition.X = 0;
+                plrVelocity.X *= -1 * friction;
+                plrPosition.X = 0;
             }
 
             if (rightEdge > Window.Width)
             {
-                rectVelocity.X *= -1 * friction;
-                rectPosition.X = Window.Width - rectSize.X;
+                plrVelocity.X *= -1 * friction;
+                plrPosition.X = Window.Width - plrSize.X;
             }
-            void SpawnBullet()
+        }
+        void SpawnBullet()
         {
             // if this bullet slot is already occupied, don't fire a new bullet / only spawn a new bullet if the current slot is unoccupied
             if (bullets[bulletIndex] != null) return;
@@ -125,5 +161,4 @@ namespace MohawkGame2D
             if (bulletIndex >= bullets.Length) bulletIndex = 0;
         }
     }
-
 }
